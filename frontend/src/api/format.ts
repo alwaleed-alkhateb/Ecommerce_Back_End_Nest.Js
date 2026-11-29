@@ -1,10 +1,13 @@
-const formatter = new Intl.NumberFormat('en-EG', {
-  style: 'currency',
-  currency: 'EGP',
+// Prices are shown in Saudi riyal, written "SR" (e.g. "SR 1,299.00").
+const CURRENCY = 'SR';
+
+const numbers = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 
-export const money = (amount: number): string => formatter.format(amount);
+export const money = (amount: number): string =>
+  `${CURRENCY} ${numbers.format(amount)}`;
 
 interface Priced {
   price: number;

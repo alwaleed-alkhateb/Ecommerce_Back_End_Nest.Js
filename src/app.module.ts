@@ -10,6 +10,7 @@ import { BrandModule } from './brand/brand.module';
 import { CouponModule } from './coupon/coupon.module';
 import { ProductModule } from './product/product.module';
 import { CartModule } from './cart/cart.module';
+import { ReviewModule } from './review/review.module';
 import { JwtModule } from '@nestjs/jwt';
 
 @Module({
@@ -39,6 +40,7 @@ import { JwtModule } from '@nestjs/jwt';
     CouponModule,
     ProductModule,
     CartModule,
+    ReviewModule,
   ],
   controllers: [],
   providers: [],

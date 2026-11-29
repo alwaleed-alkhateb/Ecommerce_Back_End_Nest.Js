@@ -46,15 +46,15 @@ export class Product {
   @Prop({
     type: Number,
     required: true,
-    min: [1, 'Price must be at least 1 L.E'],
-    max: [20000, 'Price must be at least 20000 L.E'],
+    min: [1, 'Price must be at least 1 SR'],
+    max: [20000, 'Price must be at most 20000 SR'],
   })
   price: number;
   @Prop({
     type: Number,
     required: false,
     default: 0,
-    max: [20000, 'Price must be at least 20000 L.E'],
+    max: [20000, 'Price must be at most 20000 SR'],
   })
   priceAfterDiscount: number;
   @Prop({

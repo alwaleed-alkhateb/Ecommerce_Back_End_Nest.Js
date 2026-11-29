@@ -54,6 +54,15 @@ export interface Cart {
   coupons: { name: string; couponId: string }[];
 }
 
+export interface Review {
+  _id: string;
+  ratings: number; // 1-5 whole stars
+  review?: string;
+  createdAt: string;
+  // Only the reviewer's name is public; null if the account no longer exists.
+  user: { _id: string; name: string } | null;
+}
+
 export interface ListResponse<T> {
   status: number;
   message: string;
