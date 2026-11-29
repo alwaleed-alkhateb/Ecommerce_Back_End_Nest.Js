@@ -67,6 +67,8 @@ export interface ListResponse<T> {
   status: number;
   message: string;
   length: number;
+  /** Only some endpoints (e.g. users) report the unpaged total. */
+  total?: number;
   data: T[];
 }
 
@@ -82,4 +84,28 @@ export interface ProductQuery {
   sort?: 'asc' | 'desc';
   page?: number;
   limit?: number;
+}
+
+export interface AdminUser {
+  _id: string;
+  name: string;
+  email: string;
+  Role: 'user' | 'admin';
+  active: 'active' | 'inactive';
+  phone?: string;
+  address?: string;
+  age?: number;
+  gender?: 'male' | 'female';
+  createdAt: string;
+}
+
+/** Fields an admin can change; maps to UpdateUserDto on the API. */
+export interface UserPatch {
+  name?: string;
+  email?: string;
+  role?: 'user' | 'admin';
+  active?: 'active' | 'inactive';
+  phoneNumber?: string;
+  address?: string;
+  password?: string;
 }
