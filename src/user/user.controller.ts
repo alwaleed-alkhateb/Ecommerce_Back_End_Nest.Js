@@ -35,11 +35,11 @@ export class UserController {
   }
 
   //  @docs   Admin Can list users
-  //  @Route  GET /user?page=&limit=
+  //  @Route  GET /user?page=&limit=&keyword=
   //  @access Private [Admin]
   @Get()
   @Roles(['admin'])
-  findAll(@Query() query: { limit?: string; page?: string }) {
+  findAll(@Query() query: { limit?: string; page?: string; keyword?: string }) {
     return this.userService.findAll(query);
   }
 
@@ -69,8 +69,8 @@ export class UserController {
   //  @access Private [Admin]
   @Delete(':id')
   @Roles(['admin'])
-  remove(@Param('id', ParseMongoIdPipe) id: string) {
-    return this.userService.remove(id);
+  remove(@Param('id', ParseMongoIdPipe) id: string, @Req() req: AuthRequest) {
+    return this.userService.remove(id, req.user.id);
   }
 }
 

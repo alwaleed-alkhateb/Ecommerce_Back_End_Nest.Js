@@ -1,4 +1,5 @@
 import type {
+  AdminUser,
   Cart,
   Category,
   ItemResponse,
@@ -6,6 +7,7 @@ import type {
   Product,
   ProductQuery,
   Review,
+  UserPatch,
 } from './types';
 
 const BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(
@@ -175,6 +177,21 @@ export const api = {
     }),
   deleteReview: (id: string) =>
     request<ItemResponse<unknown>>(`/v1/review/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+
+  // user management (admin only)
+  users: (
+    query: { page?: number; limit?: number; keyword?: string },
+    signal?: AbortSignal,
+  ) => request<ListResponse<AdminUser>>('/user', { query: { ...query }, signal }),
+  updateUser: (id: string, patch: UserPatch) =>
+    request<ItemResponse<AdminUser>>(`/user/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: patch,
+    }),
+  deleteUser: (id: string) =>
+    request<ItemResponse<unknown>>(`/user/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     }),
 };

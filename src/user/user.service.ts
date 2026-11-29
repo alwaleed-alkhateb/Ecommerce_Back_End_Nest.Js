@@ -35,20 +35,35 @@ export class UserService {
     return { status: 200, message: 'User created successfully', data: user };
   }
 
-  async findAll(query: { limit?: string; page?: string }) {
+  async findAll(query: { limit?: string; page?: string; keyword?: string }) {
     const page = Math.max(1, Number(query.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(query.limit) || 10));
 
-    const users = await this.user
-      .find()
-      .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit);
+    const filter: Record<string, unknown> = {};
+    const keyword =
+      typeof query.keyword === 'string' ? query.keyword.trim() : '';
+    if (keyword) {
+      const pattern = new RegExp(
+        keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+        'i',
+      );
+      filter.$or = [{ name: pattern }, { email: pattern }];
+    }
+
+    const [users, total] = await Promise.all([
+      this.user
+        .find(filter)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      this.user.countDocuments(filter),
+    ]);
 
     return {
       status: 200,
       message: 'Users found',
       length: users.length,
+      total,
       data: users,
     };
   }
@@ -81,7 +96,10 @@ export class UserService {
     return { status: 200, message: 'User updated successfully', data: user };
   }
 
-  async remove(id: string) {
+  async remove(id: string, adminId?: string) {
+    if (adminId && adminId === id) {
+      throw new HttpException('You cannot delete your own account', 400);
+    }
     const user = await this.user.findByIdAndDelete(id);
     if (!user) {
       throw new NotFoundException('User not found');

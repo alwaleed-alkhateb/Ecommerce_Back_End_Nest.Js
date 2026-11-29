@@ -1,6 +1,8 @@
 import { Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import RequireAuth from './components/RequireAuth';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import AdminUsers from './pages/admin/AdminUsers';
 import CartPage from './pages/CartPage';
 import Login from './pages/Login';
 import NotFound from './pages/NotFound';
@@ -19,6 +21,22 @@ export default function App() {
           element={
             <RequireAuth>
               <CartPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="admin"
+          element={
+            <RequireAuth role="admin">
+              <AdminDashboard />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="admin/users"
+          element={
+            <RequireAuth role="admin">
+              <AdminUsers />
             </RequireAuth>
           }
         />

@@ -29,6 +29,14 @@ export default function Layout() {
                 )}
               </NavLink>
             )}
+            {user?.role === 'admin' && (
+              <>
+                <NavLink to="/admin" end>
+                  Dashboard
+                </NavLink>
+                <NavLink to="/admin/users">Users</NavLink>
+              </>
+            )}
           </nav>
           <div className="auth">
             {user ? (
