@@ -41,13 +41,22 @@ export class User {
   address!: string;
 
   @Prop({
+    type: String,
     enum: ['active', 'inactive'],
     default: 'inactive',
   })
-  active!: boolean;
+  active!: string;
 
+  // Password reset: a bcrypt hash of the emailed code (never the code itself),
+  // when it expires, and how many wrong guesses have been made.
   @Prop()
   verificationCode!: string;
+
+  @Prop({ type: Date })
+  verificationCodeExpires!: Date;
+
+  @Prop({ type: Number, default: 0 })
+  verificationAttempts!: number;
 
   @Prop({
     enum: ['male', 'female'],
@@ -56,3 +65,19 @@ export class User {
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
+
+// Never serialise secrets, whichever endpoint returns a user document.
+const HIDDEN_FIELDS = [
+  'password',
+  'verificationCode',
+  'verificationCodeExpires',
+  'verificationAttempts',
+  '__v',
+];
+UserSchema.set('toJSON', {
+  transform: (_doc, ret) => {
+    const out = ret as unknown as Record<string, unknown>;
+    for (const field of HIDDEN_FIELDS) delete out[field];
+    return out;
+  },
+});

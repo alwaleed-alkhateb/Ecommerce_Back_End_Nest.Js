@@ -21,5 +21,7 @@
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false
-  }
+  },
+  // The React app in frontend/ has its own tsconfig and toolchain
+  "exclude": ["node_modules", "dist", "frontend"]
 }

@@ -1,21 +1,27 @@
 import {
-  Body,
+  ConflictException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { JwtService } from '@nestjs/jwt';
+import { MailerService } from '@nestjs-modules/mailer';
+import * as bcrypt from 'bcryptjs';
+import { randomInt } from 'node:crypto';
+import { Model } from 'mongoose';
+import { User, UserDocument } from '../user/user.schema';
 import {
   ChangePasswordDto,
   CreateAuthDto,
   ResetDto,
+  VerifyCodeDto,
 } from './dto/create-auth.dto';
-import { Model } from 'mongoose';
-import { User } from '../user/user.schema';
-import { InjectModel } from '@nestjs/mongoose';
-import * as bcrypt from 'bcrypt';
-import { JwtService } from '@nestjs/jwt';
 import { SignInDto } from './dto/signIn-dto';
-import { MailerService } from '@nestjs-modules/mailer';
+
+const CODE_TTL_MS = 10 * 60 * 1000; // how long the emailed code is valid
+const MAX_CODE_ATTEMPTS = 5; // wrong guesses before the code is thrown away
+const RESET_TOKEN_TTL = '10m';
 
 @Injectable()
 export class AuthService {
@@ -25,22 +31,53 @@ export class AuthService {
     private mailerService: MailerService,
   ) {}
 
+  // Reset tokens use their own secret so they can never be used as a login token.
+  private resetSecret() {
+    return `${process.env.JWT_SECRET}.password-reset`;
+  }
+
+  // The tail of the current password hash. A reset token embeds it, so it stops
+  // working the moment the password changes (i.e. it is single-use).
+  private fingerprint(passwordHash: string) {
+    return passwordHash.slice(-12);
+  }
+
+  private async clearCode(id: unknown) {
+    await this.user.updateOne(
+      { _id: id },
+      {
+        verificationCode: null,
+        verificationCodeExpires: null,
+        verificationAttempts: 0,
+      },
+    );
+  }
+
   async signUp(createAuthDto: CreateAuthDto) {
-    const isEmailExist = await this.user.findOne({
-      email: createAuthDto.email,
-    });
+    const isEmailExist = await this.user.exists({ email: createAuthDto.email });
     if (isEmailExist) {
-      throw new Error('Email already exists');
+      throw new ConflictException('Email already exists');
     }
 
     const hashPassword = await bcrypt.hash(createAuthDto.password, 10);
 
-    const user = await this.user.create({
-      ...createAuthDto,
-      password: hashPassword,
-    });
+    let user: UserDocument;
+    try {
+      user = await this.user.create({
+        name: createAuthDto.name,
+        email: createAuthDto.email,
+        password: hashPassword,
+      });
+    } catch (error) {
+      // Two sign-ups racing past the check above hit the unique index.
+      if ((error as { code?: number }).code === 11000) {
+        throw new ConflictException('Email already exists');
+      }
+      throw error;
+    }
+
     const payload = { id: user._id, email: user.email, role: user.Role };
-    const token = await this.jwtService.sign(payload, {
+    const token = await this.jwtService.signAsync(payload, {
       secret: process.env.JWT_SECRET!,
     });
 
@@ -51,7 +88,7 @@ export class AuthService {
     };
   }
 
-  async signIn(@Body() signInDto: SignInDto) {
+  async signIn(signInDto: SignInDto) {
     const user = await this.user.findOne({ email: signInDto.email });
     if (!user) {
       throw new NotFoundException('User not found');
@@ -62,7 +99,7 @@ export class AuthService {
     }
 
     const payload = { id: user._id, email: user.email, role: user.Role };
-    const token = await this.jwtService.sign(payload, {
+    const token = await this.jwtService.signAsync(payload, {
       secret: process.env.JWT_SECRET!,
     });
 
@@ -73,51 +110,105 @@ export class AuthService {
   }
 
   async resetPassword(resetDto: ResetDto) {
+    // Same answer whether or not the account exists, so emails can't be enumerated.
+    const response = {
+      status: 200,
+      message: 'If this email is registered, a reset code has been sent',
+    };
+
     const user = await this.user.findOne({ email: resetDto.email });
     if (!user) {
-      throw new NotFoundException('User not found');
+      return response;
     }
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = randomInt(100000, 1000000).toString();
+    await this.user.updateOne(
+      { _id: user._id },
+      {
+        verificationCode: await bcrypt.hash(code, 10),
+        verificationCodeExpires: new Date(Date.now() + CODE_TTL_MS),
+        verificationAttempts: 0,
+      },
+    );
 
     await this.mailerService.sendMail({
       from: process.env.EMAIL,
       to: resetDto.email,
       subject: 'Password Reset Code',
-      text: `Your password reset code is: ${code}`,
+      text: `Your password reset code is: ${code}. It expires in 10 minutes.`,
     });
-    await this.user.updateOne(
-      { email: resetDto.email },
-      { verificationCode: code },
-    );
-    return code;
+
+    // The code is only ever delivered by email, never in the response.
+    return response;
   }
 
-  async verifyCode({ email, code }: { email: string; code: string }) {
+  async verifyCode({ email, code }: VerifyCodeDto) {
+    const invalid = () => new UnauthorizedException('Invalid or expired code');
+
     const user = await this.user.findOne({ email });
-    if (!user) {
-      throw new NotFoundException('user not found');
+    if (
+      !user ||
+      !user.verificationCode ||
+      !user.verificationCodeExpires ||
+      user.verificationCodeExpires.getTime() < Date.now()
+    ) {
+      throw invalid();
     }
-    if (user.verificationCode !== code) {
-      throw new UnauthorizedException('Invalid verificationCode ');
+    if ((user.verificationAttempts ?? 0) >= MAX_CODE_ATTEMPTS) {
+      await this.clearCode(user._id);
+      throw invalid();
     }
-    await this.user.findOneAndUpdate({ email }, { verificationCode: null });
+
+    const isMatch = await bcrypt.compare(code, user.verificationCode);
+    if (!isMatch) {
+      await this.user.updateOne(
+        { _id: user._id },
+        { $inc: { verificationAttempts: 1 } },
+      );
+      throw invalid();
+    }
+
+    await this.clearCode(user._id);
+    const resetToken = await this.jwtService.signAsync(
+      {
+        id: user.id,
+        purpose: 'password-reset',
+        v: this.fingerprint(user.password),
+      },
+      { secret: this.resetSecret(), expiresIn: RESET_TOKEN_TTL },
+    );
 
     return {
       status: 200,
       message: 'Code verified successfully',
+      resetToken,
     };
   }
 
-  async changePassword(changePasswordDto: ChangePasswordDto) {
-    const user = await this.user.findOne({ email: changePasswordDto.email });
-    if (!user) {
-      throw new NotFoundException('User not found');
+  async changePassword({ token, password }: ChangePasswordDto) {
+    const invalid = () =>
+      new UnauthorizedException('Invalid or expired reset token');
+
+    let payload: { id?: string; purpose?: string; v?: string };
+    try {
+      payload = await this.jwtService.verifyAsync(token, {
+        secret: this.resetSecret(),
+      });
+    } catch {
+      throw invalid();
     }
-    const hashPassword = await bcrypt.hash(changePasswordDto.password, 10);
-    await this.user.findOneAndUpdate(
-      { email: changePasswordDto.email },
-      { password: hashPassword },
+    if (payload.purpose !== 'password-reset') {
+      throw invalid();
+    }
+
+    const user = await this.user.findById(payload.id);
+    if (!user || payload.v !== this.fingerprint(user.password)) {
+      throw invalid();
+    }
+
+    await this.user.updateOne(
+      { _id: user._id },
+      { password: await bcrypt.hash(password, 10) },
     );
 
     return {

@@ -6,6 +6,24 @@ import { Product } from './product.schema';
 import { Model } from 'mongoose';
 import { Category } from '../category/category.schema';
 import { SubCategory } from '../sub-category/sub-category.schema';
+import { Brand } from '../brand/brand.schema';
+import { isMongoId } from 'class-validator';
+
+// Fields a client may filter on (public endpoint: everything else is ignored)
+const FILTERABLE_FIELDS = [
+  'price',
+  'priceAfterDiscount',
+  'quantity',
+  'sold',
+  'ratingsAverage',
+  'ratingsQuantity',
+  'category',
+  'subCategory',
+  'brand',
+];
+const NUMERIC_FIELDS = FILTERABLE_FIELDS.slice(0, 6);
+const ID_FIELDS = FILTERABLE_FIELDS.slice(6);
+const COMPARISON_OPERATORS = ['gte', 'lte', 'gt', 'lt'];
 
 @Injectable()
 export class ProductService {
@@ -15,6 +33,8 @@ export class ProductService {
     private readonly categoryModule: Model<Category>,
     @InjectModel(SubCategory.name)
     private readonly subCategoryModule: Model<SubCategory>,
+    @InjectModel(Brand.name)
+    private readonly brandModule: Model<Brand>,
   ) {}
 
   async create(createProductDto: CreateProductDto) {
@@ -41,6 +61,12 @@ export class ProductService {
         throw new HttpException('This Sub Category not Exist', 400);
       }
     }
+    if (createProductDto.brand) {
+      const brand = await this.brandModule.findById(createProductDto.brand);
+      if (!brand) {
+        throw new HttpException('This Brand not Exist', 400);
+      }
+    }
     const priceAfterDiscount = createProductDto?.priceAfterDiscount || 0;
     if (createProductDto.price < priceAfterDiscount) {
       throw new HttpException(
@@ -59,56 +85,64 @@ export class ProductService {
     };
   }
 
-  async findAll(query: any) {
-    // 1) filter
-    // eslint-disable-next-line prefer-const
-    let requestQuery = { ...query };
-    const removeQuery = [
-      'page',
-      'limit',
-      'sort',
-      'keyword',
-      'categoty',
-      'fields',
-    ];
-    removeQuery.forEach((singelQuery) => {
-      delete requestQuery[singelQuery];
-    });
-    requestQuery = JSON.parse(
-      JSON.stringify(requestQuery).replace(
-        /\b(gte|lte|lt|gt)\b/g,
-        (match) => `$${match}`,
-      ),
-    );
+  async findAll(query: Record<string, unknown>) {
+    // 1) filter: only known fields, and only plain values or comparison operators
+    //    (?price[gte]=100). Anything else in the query string is ignored, so
+    //    callers can't smuggle their own Mongo operators into the filter.
+    const findData: Record<string, any> = {};
+    const checked = (field: string, value: unknown): string => {
+      if (typeof value !== 'string' || value === '') {
+        throw new HttpException(`Invalid ${field}`, 400);
+      }
+      if (ID_FIELDS.includes(field) && !isMongoId(value)) {
+        throw new HttpException(`Invalid ${field}`, 400);
+      }
+      if (NUMERIC_FIELDS.includes(field) && Number.isNaN(Number(value))) {
+        throw new HttpException(`Invalid ${field}`, 400);
+      }
+      return value;
+    };
+    for (const field of FILTERABLE_FIELDS) {
+      const value = query[field];
+      if (value === undefined) continue;
+      if (value !== null && typeof value === 'object') {
+        const comparisons: Record<string, string> = {};
+        for (const op of COMPARISON_OPERATORS) {
+          const operand = (value as Record<string, unknown>)[op];
+          if (operand !== undefined) {
+            comparisons[`$${op}`] = checked(field, operand);
+          }
+        }
+        if (Object.keys(comparisons).length > 0) findData[field] = comparisons;
+      } else {
+        findData[field] = checked(field, value);
+      }
+    }
 
     // 2) pagenation
-    const page = query?.page || 1;
-    const limit = query?.limit || 5;
+    // Query-string values arrive as strings; Mongo needs real numbers for limit/skip
+    const page = Math.max(1, Number(query.page) || 1);
+    const limit = Math.min(50, Math.max(1, Number(query.limit) || 5));
     const skip = (page - 1) * limit;
 
     // 3) sorting
-    // eslint-disable-next-line prefer-const
-    let sort = query?.sort || 'asc';
-    if (!['asc', 'desc'].includes(sort)) {
+    const sort = query.sort ?? 'asc';
+    if (sort !== 'asc' && sort !== 'desc') {
       throw new HttpException('Invalid sort', 400);
     }
+
     // 4) fields
-    // eslint-disable-next-line prefer-const
-    let fields = query?.fields || ''; // description,title
-    fields = fields.split(',').join(' ');
+    const fields =
+      typeof query.fields === 'string' ? query.fields.split(',').join(' ') : ''; // description,title
 
     // 5) search
-    // eslint-disable-next-line prefer-const
-    let findData = { ...requestQuery };
-
-    if (query.keyword) {
+    if (typeof query.keyword === 'string' && query.keyword) {
+      // Match the keyword literally (an unescaped "(" would otherwise be a 500)
+      const keyword = query.keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       findData.$or = [
-        { title: { $regex: query.keyword } },
-        { description: { $regex: query.keyword } },
+        { title: { $regex: keyword, $options: 'i' } },
+        { description: { $regex: keyword, $options: 'i' } },
       ];
-    }
-    if (query.category) {
-      findData.category = query.category.toString();
     }
 
     const products = await this.productModel
@@ -162,6 +196,12 @@ export class ProductService {
       );
       if (!subCategory) {
         throw new HttpException('This Sub Category not Exist', 400);
+      }
+    }
+    if (updateProductDto.brand) {
+      const brand = await this.brandModule.findById(updateProductDto.brand);
+      if (!brand) {
+        throw new HttpException('This Brand not Exist', 400);
       }
     }
 

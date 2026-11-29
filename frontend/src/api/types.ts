@@ -1,0 +1,76 @@
+export interface Category {
+  _id: string;
+  name: string;
+  image?: string;
+}
+
+export interface Brand {
+  _id: string;
+  name?: string;
+}
+
+export interface Product {
+  _id: string;
+  title: string;
+  description: string;
+  quantity: number;
+  imageCover: string;
+  images?: string[];
+  sold: number;
+  price: number;
+  priceAfterDiscount?: number;
+  colors?: string[];
+  // The list endpoint returns ids, the single-product endpoint populates them.
+  category: string | Category | null;
+  subCategory?: string | Category | null;
+  brand?: string | Brand | null;
+  ratingsAverage: number;
+  ratingsQuantity: number;
+}
+
+/** The subset of a product the cart endpoints populate. */
+export interface CartProduct {
+  _id: string;
+  title: string;
+  price: number;
+  priceAfterDiscount?: number;
+  imageCover: string;
+  quantity: number;
+}
+
+export interface CartItem {
+  _id: string;
+  // null when the product was deleted after being added to the cart
+  productId: CartProduct | null;
+  quantity: number;
+  color: string;
+}
+
+export interface Cart {
+  _id: string;
+  cartItems: CartItem[];
+  totalPrice: number;
+  totalPriceAfterDiscount: number;
+  coupons: { name: string; couponId: string }[];
+}
+
+export interface ListResponse<T> {
+  status: number;
+  message: string;
+  length: number;
+  data: T[];
+}
+
+export interface ItemResponse<T> {
+  status: number;
+  message: string;
+  data: T;
+}
+
+export interface ProductQuery {
+  keyword?: string;
+  category?: string;
+  sort?: 'asc' | 'desc';
+  page?: number;
+  limit?: number;
+}

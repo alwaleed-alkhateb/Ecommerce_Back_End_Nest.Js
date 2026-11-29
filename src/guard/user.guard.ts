@@ -8,6 +8,7 @@ import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 // Self Classes
 import { Roles } from './role.decorator.js';
+import type { AuthRequest, JwtUser } from './auth-request';
 @Injectable()
 export class UsersGuard implements CanActivate {
   constructor(
@@ -22,7 +23,7 @@ export class UsersGuard implements CanActivate {
       return true;
     }
     // Get Token
-    const request = context.switchToHttp().getRequest();
+    const request = context.switchToHttp().getRequest<AuthRequest>();
     const token = (request.headers.authorization || '   ').split(' ', 2)[1];
     // Verify Token
     // const token = this.extractTokenFromHeader(request);
@@ -33,10 +34,11 @@ export class UsersGuard implements CanActivate {
     }
 
     try {
-      const payload = await this.jwtService.verifyAsync(token, {
+      const payload = await this.jwtService.verifyAsync<JwtUser>(token, {
         secret: process.env.JWT_SECRET,
       });
       if (roles.includes(payload.role.toLowerCase())) {
+        request.user = payload;
         return true;
       } else {
         throw new UnauthorizedException();
