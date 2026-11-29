@@ -7,6 +7,7 @@ import { Model } from 'mongoose';
 import { Category } from '../category/category.schema';
 import { SubCategory } from '../sub-category/sub-category.schema';
 import { Brand } from '../brand/brand.schema';
+import { Review } from '../review/review.schema';
 import { isMongoId } from 'class-validator';
 
 // Fields a client may filter on (public endpoint: everything else is ignored)
@@ -35,6 +36,8 @@ export class ProductService {
     private readonly subCategoryModule: Model<SubCategory>,
     @InjectModel(Brand.name)
     private readonly brandModule: Model<Brand>,
+    @InjectModel(Review.name)
+    private readonly reviewModule: Model<Review>,
   ) {}
 
   async create(createProductDto: CreateProductDto) {
@@ -241,5 +244,7 @@ export class ProductService {
     }
 
     await this.productModel.findByIdAndDelete(id);
+    // Reviews are meaningless without their product
+    await this.reviewModule.deleteMany({ product: id });
   }
 }

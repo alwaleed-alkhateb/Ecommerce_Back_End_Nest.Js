@@ -4,6 +4,7 @@ import { ProductController } from './product.controller';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Product, productSchema } from './product.schema';
 import { Brand, brandSchema } from '../brand/brand.schema';
+import { Review, reviewSchema } from '../review/review.schema';
 import { Category, categorySchema } from '../category/category.schema';
 import {
   SubCategory,
@@ -17,6 +18,7 @@ import {
       { name: Category.name, schema: categorySchema },
       { name: SubCategory.name, schema: subCategorySchema },
       { name: Brand.name, schema: brandSchema },
+      { name: Review.name, schema: reviewSchema },
     ]),
   ],
   controllers: [ProductController],

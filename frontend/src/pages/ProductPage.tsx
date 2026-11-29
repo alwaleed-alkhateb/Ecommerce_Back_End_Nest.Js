@@ -4,6 +4,7 @@ import { ApiError, api, errorMessage } from '../api/client';
 import type { Product } from '../api/types';
 import Price from '../components/Price';
 import ProductImage from '../components/ProductImage';
+import Reviews from '../components/Reviews';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 
@@ -69,6 +70,30 @@ export default function ProductPage() {
   const inStock = product.quantity > 0;
   const category = nameOf(product.category);
   const brand = nameOf(product.brand);
+
+  // After a review changes, refresh only the rating summary so the chosen
+  // image, colour and quantity aren't reset.
+  function refreshRatings() {
+    api
+      .product(id)
+      .then((res) =>
+        setLoad((current) =>
+          current.status === 'ready'
+            ? {
+                status: 'ready',
+                product: {
+                  ...current.product,
+                  ratingsAverage: res.data.ratingsAverage,
+                  ratingsQuantity: res.data.ratingsQuantity,
+                },
+              }
+            : current,
+        ),
+      )
+      .catch(() => {
+        /* the summary just stays as it was */
+      });
+  }
 
   async function addToCart() {
     if (!user) {
@@ -181,6 +206,8 @@ export default function ProductPage() {
           )}
         </div>
       </div>
+
+      <Reviews productId={product._id} onChange={refreshRatings} />
     </>
   );
 }

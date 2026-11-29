@@ -5,6 +5,7 @@ import type {
   ListResponse,
   Product,
   ProductQuery,
+  Review,
 } from './types';
 
 const BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(
@@ -154,5 +155,26 @@ export const api = {
     request<ItemResponse<Cart>>('/v1/cart/coupon', {
       method: 'POST',
       body: { couponName },
+    }),
+
+  // reviews: public to read; "user" accounts write; admins can also delete
+  reviews: (productId: string, signal?: AbortSignal) =>
+    request<ListResponse<Review>>('/v1/review', {
+      query: { product: productId, limit: 50 },
+      signal,
+    }),
+  createReview: (product: string, ratings: number, review: string) =>
+    request<ItemResponse<Review>>('/v1/review', {
+      method: 'POST',
+      body: review ? { product, ratings, review } : { product, ratings },
+    }),
+  updateReview: (id: string, ratings: number, review: string) =>
+    request<ItemResponse<Review>>(`/v1/review/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: { ratings, review },
+    }),
+  deleteReview: (id: string) =>
+    request<ItemResponse<unknown>>(`/v1/review/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     }),
 };
