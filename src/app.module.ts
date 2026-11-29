@@ -9,11 +9,19 @@ import { SubCategoryModule } from './sub-category/sub-category.module';
 import { BrandModule } from './brand/brand.module';
 import { CouponModule } from './coupon/coupon.module';
 import { ProductModule } from './product/product.module';
+import { CartModule } from './cart/cart.module';
+import { JwtModule } from '@nestjs/jwt';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     MongooseModule.forRoot(process.env.URI!),
+    // Global so UsersGuard can inject JwtService in every module
+    JwtModule.register({
+      global: true,
+      secret: process.env.JWT_SECRET,
+      signOptions: { expiresIn: '1h' },
+    }),
     UserModule,
     AuthModule,
     MailerModule.forRoot({
@@ -30,6 +38,7 @@ import { ProductModule } from './product/product.module';
     BrandModule,
     CouponModule,
     ProductModule,
+    CartModule,
   ],
   controllers: [],
   providers: [],

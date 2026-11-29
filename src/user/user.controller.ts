@@ -15,38 +15,62 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsersGuard } from '../guard/user.guard';
 import { Roles } from '../guard/role.decorator';
+import { ParseMongoIdPipe } from '../common/parse-mongo-id.pipe';
+import type { AuthRequest } from '../guard/auth-request';
 
+// User management is admin-only. Customers sign up through POST /auth/signUp
+// and manage their own account through /v1/userMe.
 @Controller('user')
+@UseGuards(UsersGuard)
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
+  //  @docs   Admin Can create a user (and choose their role)
+  //  @Route  POST /user
+  //  @access Private [Admin]
   @Post()
-  // @Roles(['admin'])
-  // @UseGuards(UsersGuard)
+  @Roles(['admin'])
   create(@Body() createUserDto: CreateUserDto) {
     return this.userService.create(createUserDto);
   }
 
+  //  @docs   Admin Can list users
+  //  @Route  GET /user?page=&limit=
+  //  @access Private [Admin]
   @Get()
-  @UseGuards(UsersGuard)
   @Roles(['admin'])
-  findAll(@Query() query: { limit?: number; page?: number; skip?: number }) {
+  findAll(@Query() query: { limit?: string; page?: string }) {
     return this.userService.findAll(query);
   }
 
+  //  @docs   Admin Can get a user
+  //  @Route  GET /user/:id
+  //  @access Private [Admin]
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.userService.findOne(+id);
+  @Roles(['admin'])
+  findOne(@Param('id', ParseMongoIdPipe) id: string) {
+    return this.userService.findOne(id);
   }
 
+  //  @docs   Admin Can update a user
+  //  @Route  PATCH /user/:id
+  //  @access Private [Admin]
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    return this.userService.update(+id, updateUserDto);
+  @Roles(['admin'])
+  update(
+    @Param('id', ParseMongoIdPipe) id: string,
+    @Body() updateUserDto: UpdateUserDto,
+  ) {
+    return this.userService.update(id, updateUserDto);
   }
 
+  //  @docs   Admin Can delete a user
+  //  @Route  DELETE /user/:id
+  //  @access Private [Admin]
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.userService.remove(+id);
+  @Roles(['admin'])
+  remove(@Param('id', ParseMongoIdPipe) id: string) {
+    return this.userService.remove(id);
   }
 }
 
@@ -61,8 +85,8 @@ export class UserMeController {
   @Get()
   @Roles(['user', 'admin'])
   @UseGuards(UsersGuard)
-  getMe(@Req() req, @I18n() i18n: I18nContext) {
-    return this.userService.getMe(req.user, i18n);
+  getMe(@Req() req: AuthRequest) {
+    return this.userService.getMe(req.user);
   }
   //  @docs   Any User can update data on your account
   //  @Route  PATCH /api/v1/user/me
@@ -71,12 +95,11 @@ export class UserMeController {
   @Roles(['user', 'admin'])
   @UseGuards(UsersGuard)
   updateMe(
-    @Req() req,
+    @Req() req: AuthRequest,
     @Body()
     updateUserDto: UpdateUserDto,
-    @I18n() i18n: I18nContext,
   ) {
-    return this.userService.updateMe(req.user, updateUserDto, i18n);
+    return this.userService.updateMe(req.user, updateUserDto);
   }
   //  @docs   Any User can unActive your account
   //  @Route  DELETE /api/v1/user/me
@@ -84,7 +107,7 @@ export class UserMeController {
   @Delete()
   @Roles(['user'])
   @UseGuards(UsersGuard)
-  deleteMe(@Req() req, @I18n() i18n: I18nContext) {
-    return this.userService.deleteMe(req.user, i18n);
+  deleteMe(@Req() req: AuthRequest) {
+    return this.userService.deleteMe(req.user);
   }
 }

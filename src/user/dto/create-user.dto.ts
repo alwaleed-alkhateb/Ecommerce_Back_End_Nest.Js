@@ -1,5 +1,4 @@
 import {
-  IsBoolean,
   IsEmail,
   IsEnum,
   IsNumber,
@@ -7,7 +6,6 @@ import {
   IsPhoneNumber,
   IsString,
   IsUrl,
-  Length,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -54,15 +52,11 @@ export class CreateUserDto {
   @IsOptional()
   address: string;
   // Active
-  @IsBoolean({ message: 'active must be a boolean' })
-  @IsEnum([true, false], { message: 'active must be true or false' })
+  @IsEnum(['active', 'inactive'], {
+    message: 'active must be active or inactive',
+  })
   @IsOptional()
-  active: boolean;
-  // VerificationCode
-  @IsString({ message: 'verificationCode must be a string' })
-  @IsOptional()
-  @Length(6, 6, { message: 'verificationCode must be 6 characters' })
-  verificationCode: string;
+  active: string;
   // Gender
   @IsEnum(['male', 'female'], { message: 'gender must be male or female' })
   @IsOptional()

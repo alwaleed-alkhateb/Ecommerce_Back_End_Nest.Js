@@ -36,7 +36,7 @@ export class ProductController {
   //  @Route  GET /api/v1/product
   //  @access Public
   @Get()
-  findAll(@Query() query) {
+  findAll(@Query() query: Record<string, unknown>) {
     return this.productService.findAll(query);
   }
   //  @docs   Any User Can Get Product
