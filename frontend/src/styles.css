@@ -671,3 +671,10 @@ select {
 .tag.you {
   margin-left: 8px;
 }
+
+.section-gap {
+  margin-top: 32px;
+}
+.auth-form.account {
+  max-width: 460px;
+}

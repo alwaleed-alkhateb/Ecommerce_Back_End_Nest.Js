@@ -1,6 +1,10 @@
-import { Controller, Post, Body } from '@nestjs/common';
+import { Controller, Post, Body, Req, UseGuards } from '@nestjs/common';
+import { UsersGuard } from '../guard/user.guard';
+import { Roles } from '../guard/role.decorator';
+import type { AuthRequest } from '../guard/auth-request';
 import { AuthService } from './auth.service';
 import {
+  ActivateAccountDto,
   ChangePasswordDto,
   CreateAuthDto,
   ResetDto,
@@ -50,5 +54,28 @@ export class SignupController {
   @Post('change-password')
   async changePassword(@Body() changePasswordDto: ChangePasswordDto) {
     return await this.authService.changePassword(changePasswordDto);
+  }
+
+  //  @docs   Email the signed-in user an account activation code
+  //  @Route  POST /auth/activation/send
+  //  @access Private [user, admin]
+  @Post('activation/send')
+  @Roles(['user', 'admin'])
+  @UseGuards(UsersGuard)
+  async sendActivationCode(@Req() req: AuthRequest) {
+    return await this.authService.sendActivationCode(req.user.id);
+  }
+
+  //  @docs   Activate the account with the emailed code
+  //  @Route  POST /auth/activation/verify
+  //  @access Private [user, admin]
+  @Post('activation/verify')
+  @Roles(['user', 'admin'])
+  @UseGuards(UsersGuard)
+  async activateAccount(
+    @Req() req: AuthRequest,
+    @Body() dto: ActivateAccountDto,
+  ) {
+    return await this.authService.activateAccount(req.user.id, dto);
   }
 }

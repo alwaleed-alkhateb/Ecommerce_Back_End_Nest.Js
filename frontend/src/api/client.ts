@@ -180,6 +180,18 @@ export const api = {
       method: 'DELETE',
     }),
 
+  // own account (any signed-in user)
+  me: (signal?: AbortSignal) => request<AdminUser>('/v1/userMe', { signal }),
+  updateMe: (name: string) =>
+    request<AdminUser>('/v1/userMe', { method: 'PATCH', body: { name } }),
+  sendActivationCode: () =>
+    request<{ message: string }>('/auth/activation/send', { method: 'POST' }),
+  activateAccount: (code: string) =>
+    request<{ message: string }>('/auth/activation/verify', {
+      method: 'POST',
+      body: { code },
+    }),
+
   // user management (admin only)
   users: (
     query: { page?: number; limit?: number; keyword?: string },

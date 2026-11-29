@@ -58,6 +58,16 @@ export class User {
   @Prop({ type: Number, default: 0 })
   verificationAttempts!: number;
 
+  // Account activation uses its own code so it can't be mixed up with a reset.
+  @Prop()
+  activationCode!: string;
+
+  @Prop({ type: Date })
+  activationCodeExpires!: Date;
+
+  @Prop({ type: Number, default: 0 })
+  activationAttempts!: number;
+
   @Prop({
     enum: ['male', 'female'],
   })
@@ -72,6 +82,9 @@ const HIDDEN_FIELDS = [
   'verificationCode',
   'verificationCodeExpires',
   'verificationAttempts',
+  'activationCode',
+  'activationCodeExpires',
+  'activationAttempts',
   '__v',
 ];
 UserSchema.set('toJSON', {

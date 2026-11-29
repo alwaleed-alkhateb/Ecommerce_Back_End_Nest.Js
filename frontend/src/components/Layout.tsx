@@ -29,6 +29,7 @@ export default function Layout() {
                 )}
               </NavLink>
             )}
+            {user && <NavLink to="/account">Account</NavLink>}
             {user?.role === 'admin' && (
               <>
                 <NavLink to="/admin" end>
@@ -41,7 +42,9 @@ export default function Layout() {
           <div className="auth">
             {user ? (
               <>
-                <span className="muted small email">{user.email}</span>
+                <Link className="muted small email" to="/account">
+                  {user.email}
+                </Link>
                 <button
                   type="button"
                   className="btn btn-ghost"

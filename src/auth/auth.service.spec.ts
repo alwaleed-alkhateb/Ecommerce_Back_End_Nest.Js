@@ -1,4 +1,8 @@
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { AuthService } from './auth.service';
 
@@ -238,6 +242,71 @@ describe('AuthService', () => {
       await expect(
         service.changePassword({ token, password: 'second-attempt' }),
       ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+  });
+
+  describe('account activation', () => {
+    const id = () => stored()._id as string;
+    beforeEach(() => {
+      stored().active = 'inactive';
+    });
+
+    it('emails a code, stores only its hash, and activates with it', async () => {
+      const res = await service.sendActivationCode(id());
+      const code = lastEmailedCode();
+      expect(JSON.stringify(res)).not.toContain(code);
+      expect(stored().activationCode).not.toBe(code);
+
+      await service.activateAccount(id(), { code });
+      expect(stored().active).toBe('active');
+      expect(stored().activationCode).toBeNull();
+    });
+
+    it('rejects a wrong code and keeps the account inactive', async () => {
+      await service.sendActivationCode(id());
+      await expect(
+        service.activateAccount(id(), { code: '000000' }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(stored().active).toBe('inactive');
+      expect(stored().activationAttempts).toBe(1);
+    });
+
+    it('rejects an expired code', async () => {
+      await service.sendActivationCode(id());
+      const code = lastEmailedCode();
+      stored().activationCodeExpires = new Date(Date.now() - 1000);
+      await expect(
+        service.activateAccount(id(), { code }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('locks the code after 5 wrong guesses', async () => {
+      await service.sendActivationCode(id());
+      const code = lastEmailedCode();
+      for (let i = 0; i < 5; i++) {
+        await service.activateAccount(id(), { code: '000000' }).catch(() => {});
+      }
+      await expect(
+        service.activateAccount(id(), { code }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(stored().active).toBe('inactive');
+    });
+
+    it('is not usable as a password-reset code', async () => {
+      await service.sendActivationCode(id());
+      await expect(
+        service.verifyCode({
+          email: 'user@example.test',
+          code: lastEmailedCode(),
+        }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('refuses to send a code to an already active account', async () => {
+      stored().active = 'active';
+      await expect(service.sendActivationCode(id())).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
     });
   });
 });

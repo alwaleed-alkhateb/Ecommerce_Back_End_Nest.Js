@@ -36,3 +36,10 @@ export class ChangePasswordDto {
   @Length(6, 20, { message: 'password must be between 6 and 20 characters' })
   password: string;
 }
+
+export class ActivateAccountDto {
+  // The 6-digit code emailed by POST /auth/activation/send
+  @IsString()
+  @Length(6, 6, { message: 'code must be 6 characters' })
+  code: string;
+}

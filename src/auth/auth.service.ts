@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -12,6 +13,7 @@ import { randomInt } from 'node:crypto';
 import { Model } from 'mongoose';
 import { User, UserDocument } from '../user/user.schema';
 import {
+  ActivateAccountDto,
   ChangePasswordDto,
   CreateAuthDto,
   ResetDto,
@@ -215,5 +217,76 @@ export class AuthService {
       status: 200,
       message: 'Password changed successfully',
     };
+  }
+
+  // Account activation: the signed-in user asks for a code by email, then
+  // sends it back to flip their account to "active".
+  async sendActivationCode(userId: string) {
+    const user = await this.user.findById(userId);
+    if (!user) throw new NotFoundException('User not found');
+    if (user.active === 'active') {
+      throw new BadRequestException('Account is already active');
+    }
+
+    const code = randomInt(100000, 1000000).toString();
+    await this.user.updateOne(
+      { _id: user._id },
+      {
+        activationCode: await bcrypt.hash(code, 10),
+        activationCodeExpires: new Date(Date.now() + CODE_TTL_MS),
+        activationAttempts: 0,
+      },
+    );
+
+    await this.mailerService.sendMail({
+      from: process.env.EMAIL,
+      to: user.email,
+      subject: 'Activate your account',
+      text: `Your activation code is: ${code}. It expires in 10 minutes.`,
+    });
+
+    return { status: 200, message: 'An activation code has been sent' };
+  }
+
+  async activateAccount(userId: string, { code }: ActivateAccountDto) {
+    const invalid = () => new UnauthorizedException('Invalid or expired code');
+
+    const user = await this.user.findById(userId);
+    if (!user) throw new NotFoundException('User not found');
+    if (user.active === 'active') {
+      throw new BadRequestException('Account is already active');
+    }
+    if (
+      !user.activationCode ||
+      !user.activationCodeExpires ||
+      user.activationCodeExpires.getTime() < Date.now()
+    ) {
+      throw invalid();
+    }
+
+    const clear = () =>
+      this.user.updateOne(
+        { _id: user._id },
+        {
+          activationCode: null,
+          activationCodeExpires: null,
+          activationAttempts: 0,
+        },
+      );
+    if ((user.activationAttempts ?? 0) >= MAX_CODE_ATTEMPTS) {
+      await clear();
+      throw invalid();
+    }
+    if (!(await bcrypt.compare(code, user.activationCode))) {
+      await this.user.updateOne(
+        { _id: user._id },
+        { $inc: { activationAttempts: 1 } },
+      );
+      throw invalid();
+    }
+
+    await clear();
+    await this.user.updateOne({ _id: user._id }, { active: 'active' });
+    return { status: 200, message: 'Account activated successfully' };
   }
 }
