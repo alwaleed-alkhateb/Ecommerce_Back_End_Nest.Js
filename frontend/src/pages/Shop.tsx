@@ -18,6 +18,7 @@ export default function Shop() {
   const [search, setSearch] = useState(q);
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [total, setTotal] = useState(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
 
@@ -55,6 +56,7 @@ export default function Shop() {
       )
       .then((res) => {
         setProducts(res.data);
+        setTotal(res.total ?? res.data.length);
         setStatus('ready');
       })
       .catch((e: unknown) => {
@@ -72,8 +74,8 @@ export default function Shop() {
   }
 
   const filtered = Boolean(q || category);
-  // The API doesn't report a total, so a full page is the signal that there may be more.
-  const hasNext = products.length === PAGE_SIZE;
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const hasNext = page < pages;
 
   return (
     <>
@@ -172,7 +174,9 @@ export default function Shop() {
             >
               ← Previous
             </button>
-            <span className="muted">Page {page}</span>
+            <span className="muted">
+              Page {page} of {pages}
+            </span>
             <button
               type="button"
               className="btn"
