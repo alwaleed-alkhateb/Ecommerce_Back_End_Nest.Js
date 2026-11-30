@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { setServers } from 'node:dns';
 import { UserModule } from './user/user.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ConfigModule } from '@nestjs/config';
@@ -16,7 +17,18 @@ import { JwtModule } from '@nestjs/jwt';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    MongooseModule.forRoot(process.env.URI!),
+    MongooseModule.forRootAsync({
+      useFactory: () => {
+        // mongodb+srv:// needs a DNS SRV lookup. Some routers refuse it
+        // (querySrv EREFUSED); set DNS_SERVERS=8.8.8.8,1.1.1.1 in .env to
+        // make Node use a public resolver for the app only.
+        const servers = process.env.DNS_SERVERS?.split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        if (servers?.length) setServers(servers);
+        return { uri: process.env.URI! };
+      },
+    }),
     // Global so UsersGuard can inject JwtService in every module
     JwtModule.register({
       global: true,
