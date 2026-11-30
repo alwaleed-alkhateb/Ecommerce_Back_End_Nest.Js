@@ -27,6 +27,19 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
     </>
   ),
+  dress: <path d="M9 2h6l-1 6 4 14H6l4-14Z" />,
+  box: (
+    <>
+      <path d="m12 2 9 5v10l-9 5-9-5V7Z" />
+      <path d="m3 7 9 5 9-5M12 12v10" />
+    </>
+  ),
+  perfume: (
+    <>
+      <rect x="6" y="10" width="12" height="12" rx="2" />
+      <path d="M10 10V7h4v3M9 7V4h6v3M10 16h4" />
+    </>
+  ),
   generic: (
     <>
       <path d="M3 12V4h8l10 10-8 8Z" />
@@ -45,7 +58,10 @@ const PATHS: Record<string, ReactNode> = {
 
 function iconKey(name: string): string {
   const n = name.toLowerCase();
-  if (/cloth|apparel|fashion|wear/.test(n)) return 'clothes';
+  if (/perfume|fragrance/.test(n)) return 'perfume';
+  if (/box/.test(n)) return 'box';
+  if (/women|woman|dress/.test(n)) return 'dress';
+  if (/cloth|apparel|fashion|wear|men/.test(n)) return 'clothes';
   if (/electro|phone|laptop|audio|tech/.test(n)) return 'electronics';
   if (/home|kitchen|furnitur/.test(n)) return 'home';
   if (/sport|fitness|outdoor/.test(n)) return 'sports';

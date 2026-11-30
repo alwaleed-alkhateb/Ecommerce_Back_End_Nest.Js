@@ -10,7 +10,7 @@ export const SEED_CATEGORY = {
   image: img('Electronics'),
 };
 
-// Extra categories (no products yet; add some from the admin API).
+// Extra categories (each gets its own products below).
 export const SEED_EXTRA_CATEGORIES = [
   'Clothes',
   'Home & Kitchen',
@@ -35,6 +35,7 @@ export interface SeedProduct {
   priceAfterDiscount?: number;
   colors: string[];
   brand: string; // a name from SEED_BRANDS
+  category?: string; // a category name; defaults to Electronics
   ratingsAverage: number;
   ratingsQuantity: number;
 }
@@ -60,8 +61,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     priceAfterDiscount: 1299,
     colors: ['Black', 'Blue', 'Silver'],
     brand: 'Nexora',
-    ratingsAverage: 4.5,
-    ratingsQuantity: 212,
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
   }),
   product('Laptop', {
     title: 'Pixelon Book 14 Laptop',
@@ -72,8 +73,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     priceAfterDiscount: 3199,
     colors: ['Silver', 'Space Gray'],
     brand: 'Pixelon',
-    ratingsAverage: 4.6,
-    ratingsQuantity: 98,
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
   }),
   product('Headphones', {
     title: 'Auralis Wireless Noise-Cancelling Headphones',
@@ -84,8 +85,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     priceAfterDiscount: 379,
     colors: ['Black', 'White', 'Navy'],
     brand: 'Auralis',
-    ratingsAverage: 4.4,
-    ratingsQuantity: 341,
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
   }),
   product('Smartwatch', {
     title: 'Zentra Smartwatch S2',
@@ -96,8 +97,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     priceAfterDiscount: 299,
     colors: ['Black', 'Rose Gold'],
     brand: 'Zentra',
-    ratingsAverage: 4.2,
-    ratingsQuantity: 187,
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
   }),
   product('Tablet', {
     title: 'Nexora Tab 10 Tablet',
@@ -108,8 +109,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     priceAfterDiscount: 949,
     colors: ['Graphite', 'Silver'],
     brand: 'Nexora',
-    ratingsAverage: 4.3,
-    ratingsQuantity: 124,
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
   }),
   product('Bluetooth Speaker', {
     title: 'Voltix Portable Bluetooth Speaker',
@@ -120,8 +121,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     priceAfterDiscount: 139,
     colors: ['Black', 'Red', 'Teal'],
     brand: 'Voltix',
-    ratingsAverage: 4.1,
-    ratingsQuantity: 256,
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
   }),
   product('4K Monitor', {
     title: 'Pixelon 27-inch 4K Monitor',
@@ -132,8 +133,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     priceAfterDiscount: 1199,
     colors: ['Black'],
     brand: 'Pixelon',
-    ratingsAverage: 4.7,
-    ratingsQuantity: 76,
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
   }),
   product('Mechanical Keyboard', {
     title: 'Zentra Mechanical Gaming Keyboard',
@@ -143,8 +144,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     price: 249,
     colors: ['Black', 'White'],
     brand: 'Zentra',
-    ratingsAverage: 4.5,
-    ratingsQuantity: 163,
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
   }),
   product('Wireless Mouse', {
     title: 'Voltix Wireless Ergonomic Mouse',
@@ -155,8 +156,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     priceAfterDiscount: 65,
     colors: ['Black', 'Gray'],
     brand: 'Voltix',
-    ratingsAverage: 4.0,
-    ratingsQuantity: 402,
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
   }),
   product('Power Bank', {
     title: 'Voltix 20000mAh Power Bank',
@@ -167,7 +168,200 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     priceAfterDiscount: 99,
     colors: ['Black', 'Blue'],
     brand: 'Voltix',
-    ratingsAverage: 4.3,
-    ratingsQuantity: 289,
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
+  }),
+  product('Cotton T-Shirt', {
+    category: 'Clothes',
+    title: 'Zentra Classic Cotton T-Shirt',
+    description:
+      'Soft 100% cotton crew-neck t-shirt with a relaxed fit that holds its shape wash after wash.',
+    quantity: 200,
+    price: 59,
+    priceAfterDiscount: 49,
+    colors: ['White', 'Black', 'Navy'],
+    brand: 'Zentra',
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
+  }),
+  product('Denim Jeans', {
+    category: 'Clothes',
+    title: 'Nexora Slim Fit Denim Jeans',
+    description:
+      'Stretch denim jeans with a slim fit, five pockets and a mid-rise waist for everyday comfort.',
+    quantity: 90,
+    price: 189,
+    priceAfterDiscount: 159,
+    colors: ['Indigo', 'Black'],
+    brand: 'Nexora',
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
+  }),
+  product('Hoodie', {
+    category: 'Clothes',
+    title: 'Voltix Fleece Pullover Hoodie',
+    description:
+      'Warm brushed-fleece hoodie with a kangaroo pocket and adjustable drawstring hood.',
+    quantity: 110,
+    price: 149,
+    priceAfterDiscount: 119,
+    colors: ['Gray', 'Black', 'Maroon'],
+    brand: 'Voltix',
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
+  }),
+  product('Jacket', {
+    category: 'Clothes',
+    title: 'Auralis Water-Resistant Jacket',
+    description:
+      'Lightweight zip-up jacket with a water-resistant shell and zipped pockets for rainy days.',
+    quantity: 60,
+    price: 299,
+    priceAfterDiscount: 249,
+    colors: ['Olive', 'Black'],
+    brand: 'Auralis',
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
+  }),
+  product('Sneakers', {
+    category: 'Clothes',
+    title: 'Pixelon Casual Sneakers',
+    description:
+      'Breathable knit sneakers with a cushioned insole and a non-slip rubber sole.',
+    quantity: 75,
+    price: 229,
+    colors: ['White', 'Gray'],
+    brand: 'Pixelon',
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
+  }),
+  product('Air Fryer', {
+    category: 'Home & Kitchen',
+    title: 'Zentra 5L Digital Air Fryer',
+    description:
+      '5-litre air fryer with 8 presets and a digital touch screen. Cook crispy meals with little oil.',
+    quantity: 35,
+    price: 399,
+    priceAfterDiscount: 329,
+    colors: ['Black'],
+    brand: 'Zentra',
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
+  }),
+  product('Coffee Maker', {
+    category: 'Home & Kitchen',
+    title: 'Nexora Drip Coffee Maker',
+    description:
+      '12-cup programmable coffee maker with a reusable filter and a keep-warm plate.',
+    quantity: 40,
+    price: 199,
+    priceAfterDiscount: 169,
+    colors: ['Black', 'Silver'],
+    brand: 'Nexora',
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
+  }),
+  product('Blender', {
+    category: 'Home & Kitchen',
+    title: 'Voltix 1000W Countertop Blender',
+    description:
+      '1000W blender with a 1.5L jug and six stainless-steel blades for smoothies and sauces.',
+    quantity: 50,
+    price: 249,
+    priceAfterDiscount: 209,
+    colors: ['Black', 'Red'],
+    brand: 'Voltix',
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
+  }),
+  product('Cookware Set', {
+    category: 'Home & Kitchen',
+    title: 'Auralis 10-Piece Non-Stick Cookware Set',
+    description:
+      'Ten-piece non-stick cookware set with pots, pans and lids, suitable for all hob types.',
+    quantity: 25,
+    price: 449,
+    priceAfterDiscount: 379,
+    colors: ['Black', 'Gray'],
+    brand: 'Auralis',
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
+  }),
+  product('Vacuum Cleaner', {
+    category: 'Home & Kitchen',
+    title: 'Pixelon Cordless Stick Vacuum',
+    description:
+      'Cordless stick vacuum with strong suction, a HEPA filter and up to 40 minutes of runtime.',
+    quantity: 30,
+    price: 599,
+    priceAfterDiscount: 499,
+    colors: ['Blue', 'Gray'],
+    brand: 'Pixelon',
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
+  }),
+  product('Yoga Mat', {
+    category: 'Sports',
+    title: 'Auralis Non-Slip Yoga Mat',
+    description:
+      '6mm thick non-slip yoga mat with a carry strap, ideal for yoga, pilates and stretching.',
+    quantity: 150,
+    price: 89,
+    priceAfterDiscount: 69,
+    colors: ['Purple', 'Teal', 'Black'],
+    brand: 'Auralis',
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
+  }),
+  product('Dumbbell Set', {
+    category: 'Sports',
+    title: 'Voltix Adjustable Dumbbell Set',
+    description:
+      'Adjustable dumbbell set from 2kg to 20kg per hand with a secure locking system.',
+    quantity: 40,
+    price: 499,
+    priceAfterDiscount: 429,
+    colors: ['Black'],
+    brand: 'Voltix',
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
+  }),
+  product('Football', {
+    category: 'Sports',
+    title: 'Zentra Match Football Size 5',
+    description:
+      'Size 5 match football with a durable PU cover and a butyl bladder for lasting air retention.',
+    quantity: 100,
+    price: 99,
+    priceAfterDiscount: 79,
+    colors: ['White', 'Orange'],
+    brand: 'Zentra',
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
+  }),
+  product('Running Shoes', {
+    category: 'Sports',
+    title: 'Nexora Lightweight Running Shoes',
+    description:
+      'Lightweight running shoes with a responsive cushioned midsole and a breathable mesh upper.',
+    quantity: 70,
+    price: 279,
+    priceAfterDiscount: 239,
+    colors: ['Black', 'Blue', 'Red'],
+    brand: 'Nexora',
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
+  }),
+  product('Water Bottle', {
+    category: 'Sports',
+    title: 'Pixelon Insulated Water Bottle 1L',
+    description:
+      'Double-wall stainless-steel bottle that keeps drinks cold for 24 hours or hot for 12.',
+    quantity: 180,
+    price: 79,
+    colors: ['Silver', 'Black', 'Green'],
+    brand: 'Pixelon',
+    ratingsAverage: 0,
+    ratingsQuantity: 0,
   }),
 ];

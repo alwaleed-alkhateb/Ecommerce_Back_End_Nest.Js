@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, errorMessage } from '../api/client';
 import type { Product } from '../api/types';
+import Hero from '../components/Hero';
 import ProductCard from '../components/ProductCard';
 
 const PAGE_SIZE = 12;
@@ -67,7 +68,10 @@ export default function Shop() {
 
   return (
     <>
-      <h1>Products</h1>
+      {!filtered && page === 1 && <Hero />}
+      <h2 id="products" className="section-title">
+        {filtered ? 'Results' : 'Featured products'}
+      </h2>
 
       <form className="toolbar" onSubmit={onSearch} role="search">
         <label className="sr-only" htmlFor="search">
