@@ -1,4 +1,5 @@
-// Seeds the Electronics, Clothes, Home & Kitchen and Sports categories, a few brands and 10 products.
+// Seeds the categories, a few brands and 25 products (at least 5 per category). Ratings are never
+// invented: they always come from real reviews (seeded products start at 0).
 //   npm run seed
 // Safe to run more than once: anything that already exists (matched by name or
 // title) is left untouched.
@@ -8,6 +9,7 @@ import type { Model } from 'mongoose';
 import { AppModule } from '../app.module';
 import { Brand } from '../brand/brand.schema';
 import { Category } from '../category/category.schema';
+import { Review } from '../review/review.schema';
 import { Product } from '../product/product.schema';
 import {
   SEED_BRANDS,
@@ -33,18 +35,26 @@ async function seed() {
       strict: false,
     });
 
+    const reviewModel = app.get<Model<Review>>(getModelToken(Review.name), {
+      strict: false,
+    });
+
     const category = await categoryModel.findOneAndUpdate(
       { name: SEED_CATEGORY.name },
       { $setOnInsert: { image: SEED_CATEGORY.image } },
       { upsert: true, new: true },
     );
 
+    const categoryIds = new Map<string, unknown>([
+      [SEED_CATEGORY.name, category._id],
+    ]);
     for (const { name, image } of SEED_EXTRA_CATEGORIES) {
-      await categoryModel.updateOne(
+      const extra = await categoryModel.findOneAndUpdate(
         { name },
         { $setOnInsert: { image } },
-        { upsert: true },
+        { upsert: true, new: true },
       );
+      categoryIds.set(name, extra._id);
       console.log(`  category: ${name}`);
     }
 
@@ -59,14 +69,19 @@ async function seed() {
     }
 
     let created = 0;
-    for (const { title, brand, ...fields } of SEED_PRODUCTS) {
+    for (const {
+      title,
+      brand,
+      category: categoryName,
+      ...fields
+    } of SEED_PRODUCTS) {
       const result = await productModel.updateOne(
         { title },
         {
           $setOnInsert: {
             ...fields,
             sold: 0,
-            category: category._id,
+            category: categoryIds.get(categoryName ?? SEED_CATEGORY.name),
             brand: brandIds.get(brand),
           },
         },
@@ -78,6 +93,24 @@ async function seed() {
       } else {
         console.log(`  = ${title} (already exists)`);
       }
+    }
+
+    // Earlier versions seeded made-up ratings; recompute from real reviews so
+    // products without reviews show none.
+    for (const { title } of SEED_PRODUCTS) {
+      const found = await productModel.findOne({ title });
+      if (!found) continue;
+      const [stats] = await reviewModel.aggregate<{ avg: number; n: number }>([
+        { $match: { product: found._id } },
+        { $group: { _id: null, avg: { $avg: '$ratings' }, n: { $sum: 1 } } },
+      ]);
+      await productModel.updateOne(
+        { _id: found._id },
+        {
+          ratingsAverage: stats ? Math.round(stats.avg * 10) / 10 : 0,
+          ratingsQuantity: stats ? stats.n : 0,
+        },
+      );
     }
 
     console.log(

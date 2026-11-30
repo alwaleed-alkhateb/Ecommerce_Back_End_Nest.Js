@@ -125,7 +125,7 @@ export class ProductService {
     // 2) pagenation
     // Query-string values arrive as strings; Mongo needs real numbers for limit/skip
     const page = Math.max(1, Number(query.page) || 1);
-    const limit = Math.min(2, Math.max(1, Number(query.limit) || 5));
+    const limit = Math.min(100, Math.max(1, Number(query.limit) || 5));
     const skip = (page - 1) * limit;
 
     // 3) sorting
@@ -148,17 +148,21 @@ export class ProductService {
       ];
     }
 
-    const products = await this.productModel
-      .find(findData)
-      .limit(limit)
-      .skip(skip)
-      .sort({ title: sort })
-      .select(fields);
+    const [products, total] = await Promise.all([
+      this.productModel
+        .find(findData)
+        .sort({ title: sort, _id: 1 })
+        .skip(skip)
+        .limit(limit)
+        .select(fields),
+      this.productModel.countDocuments(findData),
+    ]);
     return {
       status: 200,
       message: 'Found Product',
       isEmpty: products.length > 0 ? 'false' : 'true',
       length: products.length,
+      total,
       data: products,
     };
   }
