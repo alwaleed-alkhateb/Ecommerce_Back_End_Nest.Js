@@ -10,6 +10,13 @@ export const SEED_CATEGORY = {
   image: img('Electronics'),
 };
 
+// Extra categories (no products yet; add some from the admin API).
+export const SEED_EXTRA_CATEGORIES = [
+  'Clothes',
+  'Home & Kitchen',
+  'Sports',
+].map((name) => ({ name, image: img(name) }));
+
 export const SEED_BRANDS = [
   'Voltix',
   'Nexora',

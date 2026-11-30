@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, errorMessage } from '../api/client';
-import type { Category, Product } from '../api/types';
+import type { Product } from '../api/types';
 import ProductCard from '../components/ProductCard';
 
 const PAGE_SIZE = 12;
@@ -16,7 +16,6 @@ export default function Shop() {
   const page = Math.max(1, Number(params.get('page')) || 1);
 
   const [search, setSearch] = useState(q);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -34,17 +33,6 @@ export default function Shop() {
   }
 
   useEffect(() => setSearch(q), [q]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    api
-      .categories(controller.signal)
-      .then((res) => setCategories(res.data))
-      .catch(() => {
-        /* the filter is optional; the product list still works without it */
-      });
-    return () => controller.abort();
-  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -103,30 +91,6 @@ export default function Shop() {
           <option value="desc">Name Z–A</option>
         </select>
       </form>
-
-      {categories.length > 0 && (
-        <div className="chips" role="group" aria-label="Filter by category">
-          <button
-            type="button"
-            className={`chip ${category === '' ? 'active' : ''}`}
-            aria-pressed={category === ''}
-            onClick={() => update({ category: undefined })}
-          >
-            All
-          </button>
-          {categories.map((c) => (
-            <button
-              key={c._id}
-              type="button"
-              className={`chip ${category === c._id ? 'active' : ''}`}
-              aria-pressed={category === c._id}
-              onClick={() => update({ category: c._id })}
-            >
-              {c.name}
-            </button>
-          ))}
-        </div>
-      )}
 
       {status === 'loading' && <p className="muted" role="status">Loading products…</p>}
       {status === 'error' && (

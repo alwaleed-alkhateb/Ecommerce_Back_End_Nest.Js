@@ -125,7 +125,7 @@ export class ProductService {
     // 2) pagenation
     // Query-string values arrive as strings; Mongo needs real numbers for limit/skip
     const page = Math.max(1, Number(query.page) || 1);
-    const limit = Math.min(50, Math.max(1, Number(query.limit) || 5));
+    const limit = Math.min(2, Math.max(1, Number(query.limit) || 5));
     const skip = (page - 1) * limit;
 
     // 3) sorting

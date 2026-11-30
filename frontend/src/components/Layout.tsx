@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import CategoryBar from './CategoryBar';
 import { useCart } from '../context/CartContext';
 
 export default function Layout() {
@@ -68,6 +69,7 @@ export default function Layout() {
             )}
           </div>
         </div>
+        <CategoryBar />
       </header>
       <main className="container">
         <Outlet />
