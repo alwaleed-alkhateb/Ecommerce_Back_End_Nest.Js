@@ -44,6 +44,7 @@ JWT_SECRET=change-me                      # secret used to sign tokens
 EMAIL=you@example.com                     # mail account used to send codes
 PASSWORD=your-mail-app-password
 # CORS_ORIGIN=http://localhost:5173       # optional, comma-separated list
+# DNS_SERVERS=8.8.8.8,1.1.1.1            # optional, if your router refuses Atlas SRV lookups
 ```
 
 Run the API (http://localhost:8000):
