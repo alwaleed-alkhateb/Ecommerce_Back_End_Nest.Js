@@ -24,6 +24,8 @@ import { SignInDto } from './dto/signIn-dto';
 const CODE_TTL_MS = 10 * 60 * 1000; // how long the emailed code is valid
 const MAX_CODE_ATTEMPTS = 5; // wrong guesses before the code is thrown away
 const RESET_TOKEN_TTL = '10m';
+// Compared against when the email is unknown, so that case takes as long as a wrong password.
+const DUMMY_HASH = bcrypt.hashSync('no-such-user', 10);
 
 @Injectable()
 export class AuthService {
@@ -92,12 +94,13 @@ export class AuthService {
 
   async signIn(signInDto: SignInDto) {
     const user = await this.user.findOne({ email: signInDto.email });
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-    const isMatch = await bcrypt.compare(signInDto.password, user.password);
-    if (!isMatch) {
-      throw new UnauthorizedException("password doesn't match");
+    // Same answer for an unknown email and a wrong password, so emails can't be enumerated.
+    const isMatch = await bcrypt.compare(
+      signInDto.password,
+      user?.password ?? DUMMY_HASH,
+    );
+    if (!user || !isMatch) {
+      throw new UnauthorizedException('Wrong email or password');
     }
 
     const payload = { id: user._id, email: user.email, role: user.Role };

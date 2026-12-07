@@ -103,6 +103,21 @@ describe('AuthService', () => {
         service.signIn({ email: 'user@example.test', password: 'nope-nope' }),
       ).rejects.toBeInstanceOf(UnauthorizedException);
     });
+
+    it('answers an unknown email exactly like a wrong password', async () => {
+      const failure = (email: string) =>
+        service
+          .signIn({ email, password: 'nope-nope' })
+          .then(() => null)
+          .catch((e: UnauthorizedException) => e.getResponse());
+      const wrongPassword = await failure('user@example.test');
+
+      expect(wrongPassword).toMatchObject({
+        statusCode: 401,
+        message: 'Wrong email or password',
+      });
+      expect(await failure('nobody@example.test')).toEqual(wrongPassword);
+    });
   });
 
   describe('resetPassword', () => {
