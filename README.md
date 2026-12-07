@@ -89,6 +89,8 @@ npm run dev        # http://localhost:5173
 | Cart         | `/v1/cart`, `/v1/cart/coupon`, `/v1/cart/admin`, `/v1/coupon`          |
 | Users        | `/user` (admin), `/v1/userMe` (current user)                           |
 
+Sign-in allows 10 attempts per 15 minutes and sign-up 5 per hour from one IP address; after that the API answers `429`.
+
 Example: `GET /v1/product?keyword=phone&page=2&limit=12&sort=desc&price[gte]=100`
 
 ## Project structure

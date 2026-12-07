@@ -7,7 +7,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 // Self Classes
-import { Roles } from './role.decorator.js';
+import { Roles } from './role.decorator';
 import type { AuthRequest, JwtUser } from './auth-request';
 @Injectable()
 export class UsersGuard implements CanActivate {

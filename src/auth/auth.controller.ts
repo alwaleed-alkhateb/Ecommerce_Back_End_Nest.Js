@@ -1,4 +1,5 @@
 import { Controller, Post, Body, Req, UseGuards } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { UsersGuard } from '../guard/user.guard';
 import { Roles } from '../guard/role.decorator';
 import type { AuthRequest } from '../guard/auth-request';
@@ -11,6 +12,7 @@ import {
   VerifyCodeDto,
 } from './dto/create-auth.dto';
 import { SignInDto } from './dto/signIn-dto';
+import { SIGN_UP_LIMIT } from './auth.throttle';
 
 @Controller('auth')
 export class SignupController {
@@ -18,16 +20,19 @@ export class SignupController {
 
   //  @docs   Create a customer account
   //  @Route  POST /auth/signUp
-  //  @access Public
+  //  @access Public (5 attempts per hour)
   @Post('signUp')
+  @UseGuards(ThrottlerGuard)
+  @Throttle(SIGN_UP_LIMIT)
   async signUp(@Body() createAuthDto: CreateAuthDto) {
     return await this.authService.signUp(createAuthDto);
   }
 
   //  @docs   Sign in and get an access token
   //  @Route  POST /auth/signIn
-  //  @access Public
+  //  @access Public (10 attempts per 15 minutes)
   @Post('signIn')
+  @UseGuards(ThrottlerGuard)
   async signIn(@Body() signInDto: SignInDto) {
     return await this.authService.signIn(signInDto);
   }
