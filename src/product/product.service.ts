@@ -139,13 +139,11 @@ export class ProductService {
       typeof query.fields === 'string' ? query.fields.split(',').join(' ') : ''; // description,title
 
     // 5) search
-    if (typeof query.keyword === 'string' && query.keyword) {
-      // Match the keyword literally (an unescaped "(" would otherwise be a 500)
-      const keyword = query.keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      findData.$or = [
-        { title: { $regex: keyword, $options: 'i' } },
-        { description: { $regex: keyword, $options: 'i' } },
-      ];
+    if (typeof query.keyword === 'string' && query.keyword.trim()) {
+      // Uses the text index on title + description instead of a $regex that
+      // has to read every product. $text matches whole words (any of them),
+      // ignores case, and also matches simple plurals ("phone" finds "phones").
+      findData.$text = { $search: query.keyword.trim() };
     }
 
     const [products, total] = await Promise.all([

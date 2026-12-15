@@ -8,6 +8,8 @@ export class Coupon {
   @Prop({
     type: String,
     required: true,
+    unique: true, // two coupons can't share a code; also makes lookup by name fast
+    trim: true,
     min: [3, 'Name must be at least 3 characters'],
     max: [100, 'Name must be at most 100 characters'],
   })

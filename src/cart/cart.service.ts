@@ -17,9 +17,17 @@ export class CartService {
 
   // Recalculate totalPrice and totalPriceAfterDiscount from current product prices
   private async calcTotals(cart: cartDocument) {
+    // One query for every product in the cart, instead of one findById per
+    // item (the N+1 problem: 20 items used to mean 20 extra queries).
+    const ids = cart.cartItems.map((item) => item.productId);
+    const products = await this.productModel
+      .find({ _id: { $in: ids } })
+      .select('price priceAfterDiscount');
+    const productsById = new Map(products.map((p) => [p.id, p]));
+
     let total = 0;
     for (const item of cart.cartItems) {
-      const product = await this.productModel.findById(item.productId);
+      const product = productsById.get(item.productId.toString());
       if (!product) continue;
       const unitPrice =
         product.priceAfterDiscount > 0

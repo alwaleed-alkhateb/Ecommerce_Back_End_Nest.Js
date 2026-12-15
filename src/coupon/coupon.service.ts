@@ -1,28 +1,39 @@
-import { HttpException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Coupon } from './coupon.schema';
 import { CreateCouponDto } from './dto/create-coupon.dto';
 import { UpdateCouponDto } from './dto/update-coupon.dto';
 
+// MongoDB error code for a unique index violation.
+const DUPLICATE_KEY = 11000;
+const isDuplicateKey = (error: unknown) =>
+  (error as { code?: number }).code === DUPLICATE_KEY;
+
 @Injectable()
 export class CouponService {
   constructor(@InjectModel(Coupon.name) private couponModule: Model<Coupon>) {}
 
   async create(createCouponDto: CreateCouponDto) {
-    const brand = await this.couponModule.findOne({
-      name: createCouponDto.name,
-    });
-    if (brand) {
-      throw new HttpException('Coupon already exist', 400);
+    // No findOne check first: two admins creating the same code at the same
+    // moment could both pass it. The unique index rejects the second insert.
+    try {
+      const newCoupon = await this.couponModule.create(createCouponDto);
+      return {
+        status: 200,
+        message: 'Coupon created successfully',
+        data: newCoupon,
+      };
+    } catch (error) {
+      if (isDuplicateKey(error)) {
+        throw new ConflictException('Coupon already exist');
+      }
+      throw error;
     }
-
-    const newCoupon = await this.couponModule.create(createCouponDto);
-    return {
-      status: 200,
-      message: 'Coupon created successfully',
-      data: newCoupon,
-    };
   }
 
   async findAll() {
@@ -54,18 +65,24 @@ export class CouponService {
       throw new NotFoundException('Coupon not found');
     }
 
-    const updatedCoupon = await this.couponModule.findByIdAndUpdate(
-      id,
-      updateCouponDto,
-      {
-        new: true,
-      },
-    );
-    return {
-      status: 200,
-      message: 'Coupon updated successfully',
-      data: updatedCoupon,
-    };
+    try {
+      const updatedCoupon = await this.couponModule.findByIdAndUpdate(
+        id,
+        updateCouponDto,
+        { new: true },
+      );
+      return {
+        status: 200,
+        message: 'Coupon updated successfully',
+        data: updatedCoupon,
+      };
+    } catch (error) {
+      // Renaming a coupon to a code another coupon already uses.
+      if (isDuplicateKey(error)) {
+        throw new ConflictException('Coupon already exist');
+      }
+      throw error;
+    }
   }
 
   async remove(id: string): Promise<void> {

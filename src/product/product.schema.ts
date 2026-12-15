@@ -95,3 +95,15 @@ export class Product {
 }
 
 export const productSchema = SchemaFactory.createForClass(Product);
+
+// Indexes for the product list (GET /v1/product).
+// Rule: equality filters first, then the sort fields ({ title, _id } in findAll).
+productSchema.index({ title: 1, _id: 1 }); // default list, sorted by title
+productSchema.index({ category: 1, title: 1, _id: 1 }); // ?category=...
+productSchema.index({ subCategory: 1, title: 1, _id: 1 }); // ?subCategory=...
+productSchema.index({ brand: 1, title: 1, _id: 1 }); // ?brand=...
+// Keyword search. A collection can have only one text index.
+productSchema.index(
+  { title: 'text', description: 'text' },
+  { weights: { title: 3, description: 1 }, name: 'product_text_search' },
+);

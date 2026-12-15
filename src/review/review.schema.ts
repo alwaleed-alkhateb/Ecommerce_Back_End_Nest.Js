@@ -42,3 +42,7 @@ export const reviewSchema = SchemaFactory.createForClass(Review);
 
 // One review per customer per product.
 reviewSchema.index({ user: 1, product: 1 }, { unique: true });
+
+// GET /v1/review?product=... filters by product and sorts by newest first.
+// The index above starts with user, so it can't serve that query.
+reviewSchema.index({ product: 1, createdAt: -1 });
