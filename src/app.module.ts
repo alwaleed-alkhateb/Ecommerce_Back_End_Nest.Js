@@ -13,6 +13,7 @@ import { ProductModule } from './product/product.module';
 import { CartModule } from './cart/cart.module';
 import { ReviewModule } from './review/review.module';
 import { JwtModule } from '@nestjs/jwt';
+import { HealthModule } from './health/health.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { JwtModule } from '@nestjs/jwt';
     ProductModule,
     CartModule,
     ReviewModule,
+    HealthModule,
   ],
   controllers: [],
   providers: [],
