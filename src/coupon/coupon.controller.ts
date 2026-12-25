@@ -70,10 +70,11 @@ export class CouponController {
     @Body(new ValidationPipe({ forbidNonWhitelisted: true }))
     updateCouponDto: UpdateCouponDto,
   ) {
-    const isExpired = updateCouponDto.expireDate
-      ? new Date(updateCouponDto.expireDate) < new Date()
-      : false;
-    if (!isExpired) {
+    // Only check the date when the admin is changing it.
+    const isExpired =
+      updateCouponDto.expireDate !== undefined &&
+      new Date(updateCouponDto.expireDate) <= new Date();
+    if (isExpired) {
       throw new HttpException("Coupon can't be expired", 400);
     }
     return this.couponService.update(id, updateCouponDto);
