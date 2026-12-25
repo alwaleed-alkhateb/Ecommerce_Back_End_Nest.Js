@@ -1,3 +1,4 @@
+import { PageQuery, paginate } from '../common/pagination';
 import { HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { SubCreateCategoryDto } from './dto/create-sub-category.dto';
 import { UpdateSubCategoryDto } from './dto/update-sub-category.dto';
@@ -40,14 +41,23 @@ export class SubCategoryService {
     };
   }
 
-  async findAll() {
-    const subcategory = await this.subCategoryModel
-      .find()
-      .populate('category', '-_id -__v');
+  async findAll(query: PageQuery = {}) {
+    const { page, limit, skip } = paginate(query);
+    const [subcategory, total] = await Promise.all([
+      this.subCategoryModel
+        .find()
+        .sort({ _id: 1 }) // a fixed order, so pages don't overlap
+        .skip(skip)
+        .limit(limit)
+        .populate('category', '-_id -__v'),
+      this.subCategoryModel.countDocuments(),
+    ]);
     return {
       status: 200,
       message: 'Sub Categorys found',
       length: subcategory.length,
+      total,
+      page,
       isEmpty: subcategory.length > 0 ? 'false' : 'true',
       data: subcategory,
     };

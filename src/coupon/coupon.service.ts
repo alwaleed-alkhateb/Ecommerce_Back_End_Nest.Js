@@ -1,3 +1,4 @@
+import { PageQuery, paginate } from '../common/pagination';
 import {
   ConflictException,
   Injectable,
@@ -36,12 +37,24 @@ export class CouponService {
     }
   }
 
-  async findAll() {
-    const coupons = await this.couponModule.find().select('-__v');
+  async findAll(query: PageQuery = {}) {
+    const { page, limit, skip } = paginate(query);
+    const [coupons, total] = await Promise.all([
+      this.couponModule
+        .find()
+        .sort({ _id: 1 }) // a fixed order, so pages don't overlap
+        .skip(skip)
+        .limit(limit)
+        .select('-__v'),
+      this.couponModule.countDocuments(),
+    ]);
     return {
       status: 200,
       message: 'Coupons found',
       length: coupons.length,
+      total,
+      page,
+      isEmpty: coupons.length > 0 ? 'false' : 'true',
       data: coupons,
     };
   }

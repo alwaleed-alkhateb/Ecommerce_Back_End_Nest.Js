@@ -27,7 +27,17 @@ import { HealthModule } from './health/health.module';
           .map((s) => s.trim())
           .filter(Boolean);
         if (servers?.length) setServers(servers);
-        return { uri: process.env.URI! };
+        return {
+          uri: process.env.URI!,
+          // Fail after 5s (default 30s) when the database can't be reached.
+          serverSelectionTimeoutMS: 5000,
+          // At most 20 connections per app instance (default 100).
+          maxPoolSize: 20,
+          // Retry a write once after a network blip, and confirm it only when
+          // most replicas have it, so a failover doesn't lose it.
+          retryWrites: true,
+          writeConcern: { w: 'majority' as const },
+        };
       },
     }),
     // Global so UsersGuard can inject JwtService in every module
@@ -41,6 +51,9 @@ import { HealthModule } from './health/health.module';
     MailerModule.forRoot({
       transport: {
         service: 'gmail',
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 20_000,
         auth: {
           user: process.env.EMAIL,
           pass: process.env.PASSWORD,

@@ -1,3 +1,4 @@
+import type { PageQuery } from '../common/pagination';
 import {
   Controller,
   Get,
@@ -9,6 +10,7 @@ import {
   ValidationPipe,
   UseGuards,
   HttpException,
+  Query,
 } from '@nestjs/common';
 import { CouponService } from './coupon.service';
 import { CreateCouponDto } from './dto/create-coupon.dto';
@@ -43,8 +45,8 @@ export class CouponController {
   @Get()
   @Roles(['admin'])
   @UseGuards(UsersGuard)
-  findAll() {
-    return this.couponService.findAll();
+  findAll(@Query() query: PageQuery) {
+    return this.couponService.findAll(query);
   }
 
   //  @docs   Admin Can get one Coupon

@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -29,6 +30,8 @@ const DUMMY_HASH = bcrypt.hashSync('no-such-user', 10);
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     @InjectModel(User.name) private user: Model<User>,
     private jwtService: JwtService,
@@ -55,6 +58,26 @@ export class AuthService {
         verificationAttempts: 0,
       },
     );
+  }
+
+  // Sends the email in the background: the request doesn't wait for the mail
+  // server, and a mail failure is logged instead of turning into a 500.
+  // The code is already saved, so the user can simply ask for a new one.
+  private sendMailInBackground(to: string, subject: string, text: string) {
+    void Promise.resolve()
+      .then(() =>
+        this.mailerService.sendMail({
+          from: process.env.EMAIL,
+          to,
+          subject,
+          text,
+        }),
+      )
+      .catch((error: unknown) => {
+        this.logger.error(
+          `Could not send "${subject}" email: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      });
   }
 
   async signUp(createAuthDto: CreateAuthDto) {
@@ -136,12 +159,11 @@ export class AuthService {
       },
     );
 
-    await this.mailerService.sendMail({
-      from: process.env.EMAIL,
-      to: resetDto.email,
-      subject: 'Password Reset Code',
-      text: `Your password reset code is: ${code}. It expires in 10 minutes.`,
-    });
+    this.sendMailInBackground(
+      resetDto.email,
+      'Password Reset Code',
+      `Your password reset code is: ${code}. It expires in 10 minutes.`,
+    );
 
     // The code is only ever delivered by email, never in the response.
     return response;
@@ -241,12 +263,11 @@ export class AuthService {
       },
     );
 
-    await this.mailerService.sendMail({
-      from: process.env.EMAIL,
-      to: user.email,
-      subject: 'Activate your account',
-      text: `Your activation code is: ${code}. It expires in 10 minutes.`,
-    });
+    this.sendMailInBackground(
+      user.email,
+      'Activate your account',
+      `Your activation code is: ${code}. It expires in 10 minutes.`,
+    );
 
     return { status: 200, message: 'An activation code has been sent' };
   }

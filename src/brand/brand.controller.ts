@@ -1,3 +1,4 @@
+import type { PageQuery } from '../common/pagination';
 import {
   Controller,
   Get,
@@ -7,6 +8,7 @@ import {
   Param,
   Delete,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { BrandService } from './brand.service';
 import { CreateBrandDto } from './dto/create-brand.dto';
@@ -33,8 +35,8 @@ export class BrandController {
   //  @Route  GET /v1/brand
   //  @access Public
   @Get()
-  findAll() {
-    return this.brandService.findAll();
+  findAll(@Query() query: PageQuery) {
+    return this.brandService.findAll(query);
   }
 
   //  @docs   Any User Can get a brand

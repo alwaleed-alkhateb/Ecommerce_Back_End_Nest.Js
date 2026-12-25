@@ -4,6 +4,7 @@ import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common/pipes/validation.pipe';
 import compression from 'compression';
 import helmet from 'helmet';
+import { requestLogger } from './common/request-logger';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -23,6 +24,8 @@ async function bootstrap() {
     app.set('trust proxy', trustProxy);
   }
 
+  // Log how long every request takes.
+  app.use(requestLogger);
   // Security headers (X-Content-Type-Options, Strict-Transport-Security, ...).
   app.use(helmet());
   // gzip the responses: a big JSON product list becomes ~5-10x smaller.

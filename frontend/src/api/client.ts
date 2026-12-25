@@ -62,6 +62,8 @@ interface RequestOptions {
   signal?: AbortSignal;
 }
 
+const TIMEOUT_MS = 10_000;
+
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, query, auth = true, signal } = options;
 
@@ -75,21 +77,29 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   const token = auth ? getToken() : null;
   if (token) headers.Authorization = `Bearer ${token}`;
 
+  // Give up after 10s instead of waiting forever. The caller's own signal
+  // (e.g. leaving the page) still cancels the request.
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+
   let response: Response;
+  let text: string;
   try {
     response = await fetch(url, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
+    // Some endpoints (e.g. DELETE /v1/cart) answer with an empty body.
+    text = await response.text();
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+    if (signal?.aborted) throw error;
+    if (timeout.aborted) {
+      throw new ApiError(0, 'The server took too long to answer. Please try again.');
+    }
     throw new ApiError(0, `Cannot reach the server at ${BASE}. Is the API running?`);
   }
 
-  // Some endpoints (e.g. DELETE /v1/cart) answer with an empty body.
-  const text = await response.text();
   let data: unknown;
   if (text) {
     try {

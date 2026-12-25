@@ -1,3 +1,4 @@
+import type { PageQuery } from '../common/pagination';
 import {
   Controller,
   Get,
@@ -8,6 +9,7 @@ import {
   Delete,
   ValidationPipe,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { SubCategoryService } from './sub-category.service';
 import { SubCreateCategoryDto } from './dto/create-sub-category.dto';
@@ -36,8 +38,8 @@ export class SubCategoryController {
   //  @Route  GET /api/v1/sub-category
   //  @access Public
   @Get()
-  findAll() {
-    return this.subCategoryService.findAll();
+  findAll(@Query() query: PageQuery) {
+    return this.subCategoryService.findAll(query);
   }
 
   //  @docs   Any User Can get any sub category

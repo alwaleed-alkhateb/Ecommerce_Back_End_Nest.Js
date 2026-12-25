@@ -1,3 +1,4 @@
+import { PageQuery, paginate } from '../common/pagination';
 import { HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
@@ -28,12 +29,23 @@ export class CategoryService {
     };
   }
 
-  async findAll() {
-    const category = await this.categoryModel.find().select('-__v');
+  async findAll(query: PageQuery = {}) {
+    const { page, limit, skip } = paginate(query);
+    const [category, total] = await Promise.all([
+      this.categoryModel
+        .find()
+        .sort({ _id: 1 }) // a fixed order, so pages don't overlap
+        .skip(skip)
+        .limit(limit)
+        .select('-__v'),
+      this.categoryModel.countDocuments(),
+    ]);
     return {
       status: 200,
       message: 'Categorys found',
       length: category.length,
+      total,
+      page,
       isEmpty: category.length > 0 ? 'false' : 'true',
       data: category,
     };

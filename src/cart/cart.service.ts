@@ -110,7 +110,9 @@ export class CartService {
   async findMyCart(userId: string) {
     const cart = await this.getUserCart(userId);
     await this.calcTotals(cart);
-    await cart.save();
+    // A read should only write when a price or coupon really changed.
+    // (save() on an unchanged document still costs one extra query.)
+    if (cart.isModified()) await cart.save();
     return {
       status: 200,
       message: 'Found Cart',

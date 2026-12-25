@@ -1,3 +1,4 @@
+import { PageQuery, paginate } from '../common/pagination';
 import { HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -25,12 +26,23 @@ export class BrandService {
     };
   }
 
-  async findAll() {
-    const brands = await this.brandModel.find().select('-__v');
+  async findAll(query: PageQuery = {}) {
+    const { page, limit, skip } = paginate(query);
+    const [brands, total] = await Promise.all([
+      this.brandModel
+        .find()
+        .sort({ _id: 1 }) // a fixed order, so pages don't overlap
+        .skip(skip)
+        .limit(limit)
+        .select('-__v'),
+      this.brandModel.countDocuments(),
+    ]);
     return {
       status: 200,
       message: 'Brands found',
       length: brands.length,
+      total,
+      page,
       isEmpty: brands.length > 0 ? 'false' : 'true',
       data: brands,
     };

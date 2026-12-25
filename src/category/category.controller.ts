@@ -1,3 +1,4 @@
+import type { PageQuery } from '../common/pagination';
 import {
   Controller,
   Get,
@@ -8,6 +9,7 @@ import {
   Delete,
   ValidationPipe,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { CategoryService } from './category.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
@@ -36,8 +38,8 @@ export class CategoryController {
   //  @Route  GET /api/v1/category
   //  @access Public
   @Get()
-  findAll() {
-    return this.categoryService.findAll();
+  findAll(@Query() query: PageQuery) {
+    return this.categoryService.findAll(query);
   }
 
   //  @docs   Any User Can get any category
